@@ -358,6 +358,8 @@ function parseGDELTArticles(json) {
   } catch { return []; }
 }
 
+const hostOf = u => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return null; } };
+
 async function parseRSS(xml, feedSection) {
   const parsed = await parseStringPromise(xml, { explicitArray: false });
   const items = parsed?.rss?.channel?.item;
@@ -369,7 +371,9 @@ async function parseRSS(xml, feedSection) {
     ...classifier.classify(item.title),
     title: item.title,
     url: item.link || '',
-    source: item.source?._ || item.source || null,
+    // publisher feeds carry no <source>; fall back to the link's host so
+    // competitor filters (topics comp_covering, driftCheck) can see RSS rows
+    source: item.source?._ || item.source || hostOf(item.link),
     category: classifier.detectVertical(item.title) || 'entertainment',
     publish_date: item.pubDate || null,
     has_thumbnail: false,
