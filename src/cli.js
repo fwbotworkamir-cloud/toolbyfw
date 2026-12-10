@@ -29,6 +29,14 @@ const FW_COMPETITORS = [
   'movieweb.com', 'slashfilm.com', 'denofgeek.com', 'gamerant.com', 'thegamer.com',
   'murphysmultiverse.com', 'comicbookmovie.com', 'looper.com', 'giantfreakinrobot.com',
 ];
+// source is a domain on RSS/GDELT rows but a display name on trends rows
+// ("ScreenRant", "Comic Book Resources"); match on the normalized stem so
+// every lane counts as competitor coverage.
+const COMP_STEMS = FW_COMPETITORS.map(d => d.split('.')[0]);
+const isCompSource = src => {
+  const n = (src || '').toLowerCase().replace(/^www\./, '').replace(/[^a-z0-9]/g, '');
+  return n.length > 0 && COMP_STEMS.some(st => n.startsWith(st));
+};
 
 function titleStats(rows) {
   const n = rows.length || 1;
@@ -63,7 +71,7 @@ function fwIntelligence(db, days = 30) {
     if (classifier.isOffTopic(r.title)) continue; // retro-gate old noise
     const v = classifier.detectVertical(r.title) || 'other';
     (byVertical[v] = byVertical[v] || []).push(r);
-    const isComp = FW_COMPETITORS.some(d => (r.source || '').includes(d));
+    const isComp = isCompSource(r.source);
     if (isComp) compRows.push(r);
     for (const ty of classifier.detectNumberTypes(r.title)) {
       const side = numTypes[isComp ? 'competitors' : 'rest'];
@@ -100,7 +108,7 @@ function fwIntelligence(db, days = 30) {
     verticals,
     competitors: { sources: FW_COMPETITORS, ...titleStats(compRows) },
     everyone_else: titleStats(onTopic
-      .filter(r => !FW_COMPETITORS.some(d => (r.source || '').includes(d)))),
+      .filter(r => !isCompSource(r.source))),
     number_types: {
       competitors: pctOf(numTypes.competitors, compRows.length),
       rest: pctOf(numTypes.rest, onTopic.length - compRows.length),
@@ -389,7 +397,7 @@ function topicIntelligence(db, days = 14) {
     const tNorm = (r.title || '').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 60);
     if (seenTitles.has(tNorm)) continue;
     seenTitles.add(tNorm);
-    const isComp = FW_COMPETITORS.some(d => (r.source || '').toLowerCase().includes(d));
+    const isComp = isCompSource(r.source);
     // Velocity uses only composition-stable sources (domain scans + publisher
     // RSS). GDELT query-seeded rows ("gdelt_Met Gala_...") would make every
     // query term look like it's trending whenever a Phase 1 sweep lands.
@@ -653,12 +661,9 @@ async function driftCheck() {
   try {
     const db = await openDb();
     const classifier = new Classifier();
-    const compNames = ['screenrant', 'collider', 'comicbook', 'movieweb', 'slashfilm',
-      'gamerant', 'thedirect', 'the direct', 'denofgeek', 'den of geek', 'looper',
-      'comicbookmovie', 'giantfreakinrobot', 'cbr'];
     const rows = db._queryAll(
       `SELECT title, source FROM articles WHERE scraped_at > datetime('now', '-7 days')`)
-      .filter(r => compNames.some(n => (r.source || '').toLowerCase().includes(n)))
+      .filter(r => isCompSource(r.source))
       .filter(r => !classifier.isOffTopic(r.title));
     db.close();
     if (rows.length < 200) return; // not enough fresh competitor data to judge
