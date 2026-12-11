@@ -94,6 +94,7 @@ async function load(silent = false) {
     };
     const maxBet = t.bets[0]?.comp_articles || 1;
     let rid = 0;
+    const odds = o => o ? `<span class="badge" title="card odds, group ${o.group}: ${o.as_of}">card ${o.group} · ${o.rate}%</span>` : '';
     const exRow = (ex, cols) => {
       if (!ex || !ex.length) return ['', ''];
       const id = 'ex' + (rid++);
@@ -114,7 +115,7 @@ async function load(silent = false) {
           const own = b.field_articles > 0 ? (b.comp_articles / b.field_articles) : b.comp_articles;
           const [toggle, detail] = exRow(b.examples, 5);
           return `<tr>
-            <td style="font-weight:600">${b.topic}${trend(b.topic, b.comp_articles)} ${b.vertical !== '—' ? `<span class="badge">${b.vertical}</span>` : ''}${toggle}</td>
+            <td style="font-weight:600">${b.topic}${trend(b.topic, b.comp_articles)} ${b.vertical !== '—' ? `<span class="badge">${b.vertical}</span>` : ''}${odds(b.odds)}${toggle}</td>
             <td>${b.comp_articles}</td><td style="color:var(--muted)">${b.field_articles}</td>
             <td class="${own >= 0.3 ? 'own' : ''}">${own >= 1 ? own.toFixed(1) + 'x' : (own * 100).toFixed(0) + '%'}</td>
             <td style="width:90px"><div class="bar-container"><div class="inline-bar" style="width:${b.comp_articles / maxBet * 100}%"></div></div></td>
@@ -129,7 +130,7 @@ async function load(silent = false) {
         ${t.rising.map(r => {
           const [toggle, detail] = exRow(r.examples, 4);
           return `<tr>
-          <td style="font-weight:600">${r.topic} ${r.vertical !== '—' ? `<span class="badge">${r.vertical}</span>` : ''}${toggle}</td>
+          <td style="font-weight:600">${r.topic} ${r.vertical !== '—' ? `<span class="badge">${r.vertical}</span>` : ''}${odds(r.odds)}${toggle}</td>
           <td>${r.last48h}</td><td style="font-weight:700;color:var(--cyan)">${r.velocity}x</td>
           <td class="${r.comp_covering <= 2 ? 'lane' : ''}">${r.comp_covering}${r.comp_covering <= 2 ? ' · open lane' : ''}</td>
         </tr>${detail}`;}).join('')}
@@ -143,7 +144,7 @@ async function load(silent = false) {
         ${(t.hot_now || []).map(h => {
           const [toggle, detail] = exRow(h.examples, 4);
           return `<tr>
-          <td style="font-weight:600">${h.topic} ${h.vertical !== '—' ? `<span class="badge">${h.vertical}</span>` : ''}${toggle}</td>
+          <td style="font-weight:600">${h.topic} ${h.vertical !== '—' ? `<span class="badge">${h.vertical}</span>` : ''}${odds(h.odds)}${toggle}</td>
           <td>${h.last6h}</td><td style="font-weight:700;color:var(--cyan)">${h.velocity}x</td>
           <td class="${h.comp_covering <= 2 ? 'lane' : ''}">${h.comp_covering}${h.comp_covering <= 2 ? ' · open lane' : ''}</td>
         </tr>${detail}`;}).join('')}
@@ -157,7 +158,7 @@ async function load(silent = false) {
         ${(t.breaking || []).map(b => {
           const [toggle, detail] = exRow(b.examples, 3);
           return `<tr>
-          <td style="font-weight:600">${b.topic} ${b.vertical !== '—' ? `<span class="badge">${b.vertical}</span>` : ''}${toggle}</td>
+          <td style="font-weight:600">${b.topic} ${b.vertical !== '—' ? `<span class="badge">${b.vertical}</span>` : ''}${odds(b.odds)}${toggle}</td>
           <td style="font-weight:700;color:var(--cyan)">${b.last2h}</td>
           <td class="${b.comp_covering <= 2 ? 'lane' : ''}">${b.comp_covering}${b.comp_covering <= 2 ? ' · open lane' : ''}</td>
         </tr>${detail}`;}).join('')}

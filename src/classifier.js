@@ -261,4 +261,5 @@ class Classifier {
   }
 }
 
+Classifier.FW_VERTICALS = FW_VERTICALS; // card-odds.js needs keyword positions, not just the first vertical
 module.exports = Classifier;

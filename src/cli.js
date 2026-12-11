@@ -13,6 +13,7 @@ const config = JSON.parse(fs.readFileSync(path.join(ROOT, 'config.json'), 'utf-8
 const DB = require('./database');
 const Analyzer = require('./analyzer');
 const Classifier = require('./classifier');
+const { cardGroup } = require('./card-odds');
 const ReportGenerator = require('./report-generator');
 const ProxyManager = require('./proxy-manager');
 
@@ -425,18 +426,20 @@ function topicIntelligence(db, days = 14) {
   }
 
   const vertOf = k => classifier.detectVertical(sample[k]) || classifier.detectVertical(k) || '—';
+  // Card-odds label from the lead headline, never used to sort (see card-odds.js)
+  const oddsOf = k => { const v = vertOf(k); return cardGroup((exOf(k)[0] || {}).title || sample[k], v === '—' ? null : v); };
   const exOf = k => (heads[k] || []).sort((a, b) => (b.comp - a.comp) || (a.age - b.age)).slice(0, 3)
     .map(h => ({ title: h.t, source: h.src || '', hours_ago: Math.round(h.age) }));
   // Competitor bets: what winners cover, ranked by their coverage count
   const bets = Object.entries(comp).filter(([, v]) => v >= (days < 1 ? 2 : 4))
     .map(([k, v]) => ({ topic: sample[k], comp_articles: v, field_articles: all[k] - v,
-      comp_share: +(v / compN * 100).toFixed(2), vertical: vertOf(k), examples: exOf(k) }))
+      comp_share: +(v / compN * 100).toFixed(2), vertical: vertOf(k), examples: exOf(k), odds: oddsOf(k) }))
     .sort((a, b) => b.comp_articles - a.comp_articles).slice(0, 25);
   // Rising: 48h rate vs prior rate
   const rising = Object.entries(recent).filter(([, v]) => v >= (days < 1 ? 3 : 6))
     .map(([k, v]) => ({ topic: sample[k], last48h: v,
       velocity: +(((v / (recentN || 1)) / ((prior[k] || 0.5) / (priorN || 1)))).toFixed(1),
-      comp_covering: comp[k] || 0, vertical: vertOf(k), examples: exOf(k) }))
+      comp_covering: comp[k] || 0, vertical: vertOf(k), examples: exOf(k), odds: oddsOf(k) }))
     // fandom-relevance filter: a competitor covers it, or it maps to a vertical.
     // Kills the msn/yahoo firehose noise (Weather, Classifieds, Earnings Calls).
     .filter(x => x.velocity >= 3 && (x.comp_covering >= 1 || x.vertical !== '—'))
@@ -449,7 +452,7 @@ function topicIntelligence(db, days = 14) {
   const hot_now = Object.entries(hot).filter(([, v]) => v >= 2)
     .map(([k, v]) => ({ topic: sample[k], last6h: v,
       velocity: +(((v / (hotN || 1)) / ((recent[k] || 0.5) / (recentN || 1)))).toFixed(1),
-      comp_covering: comp[k] || 0, vertical: vertOf(k), examples: exOf(k) }))
+      comp_covering: comp[k] || 0, vertical: vertOf(k), examples: exOf(k), odds: oddsOf(k) }))
     .filter(x => x.comp_covering >= 1 || x.vertical !== '—')
     .sort((a, b) => b.velocity - a.velocity).slice(0, 15);
 
@@ -458,7 +461,7 @@ function topicIntelligence(db, days = 14) {
   // rivals already jumped (low = open lane, first-mover advantage).
   const breaking = Object.entries(brk).filter(([, v]) => v >= 2)
     .map(([k, v]) => ({ topic: sample[k], last2h: v,
-      comp_covering: comp[k] || 0, vertical: vertOf(k), examples: exOf(k) }))
+      comp_covering: comp[k] || 0, vertical: vertOf(k), examples: exOf(k), odds: oddsOf(k) }))
     .filter(x => x.comp_covering >= 1 || x.vertical !== '—')
     .sort((a, b) => b.last2h - a.last2h || a.comp_covering - b.comp_covering).slice(0, 15);
 
