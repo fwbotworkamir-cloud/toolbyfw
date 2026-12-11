@@ -103,6 +103,6 @@ if (require.main === module) {
   assert.strictEqual(g('Frieren Creator Announces Long Break', 'anime'), 'D');
   assert.strictEqual(g('Dragon Ball: Broly’s Super Saiyan Form Officially Returns 7 Years Later', 'anime'), 'A');
   assert.strictEqual(g('Don McLean Dies at 81', 'celebrity'), 'D');
-  assert.strictEqual(cardGroup('Dragon Ball Returns', 'anime').rate, 13);
+  assert.strictEqual(cardGroup('Dragon Ball Returns', 'anime').rate, require('../data/card-odds.json').rates.B); // ponytail: rate comes from the file, never a literal, so re-cuts do not break the check
   console.log('card-odds self-check ok');
 }
