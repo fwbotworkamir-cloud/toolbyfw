@@ -40,7 +40,7 @@
 <body>
 <div class="wrap">
   <h1>FW <span>Title Forge</span></h1>
-  <div class="sub">Discover-style headlines from the verified competitor formula — 45k-headline corpus, adversarially verified 2026-07.</div>
+  <div class="sub">Discover-style headlines. Scorer re-weighted 11 Dec 2026 on FandomWire's own Discover cards (1,281 pieces, 138 cards, slates 15 Nov to 8 Dec); competitor-corpus rules that carried no lift on our cards are gone.</div>
 
   <div class="card">
     <h2>Build a Title</h2>
@@ -68,10 +68,10 @@
     <div class="rules">
       <b>News:</b> [Franchise] Officially Confirms/Reveals/Teases [Detail]<br>
       <b>Listicle:</b> [10/5/8] [Superlative] [Franchise] [Noun], Ranked<br>
-      <b>Length:</b> 10–14 words · 60–90 chars · hard ceiling ~100<br>
-      <b>Verbs:</b> Confirms &gt; Reveals &gt; Teases · never Announces/Shares<br>
+      <b>Length:</b> 60–90 chars · past 90 costs (4 FW cards in 116 pieces vs 9.7 expected) · word count carries nothing<br>
+      <b>Verbs:</b> "Officially" is the one word that lifts cards inside every group (1.6x, both halves) · Confirms/Reveals/Teases add nothing on their own · never Announces/Shares<br>
       <b>Colons:</b> franchise first, ≤4 words before the colon<br>
-      <b>Counts:</b> 10 flagship · 5 quick · cap 15 · end ", Ranked"<br>
+      <b>Counts and ", Ranked":</b> no lift on FW cards (Nov–Dec 2026): a count or the Ranked ending neither adds nor costs points now · cap 15 still applies<br>
       <b>Never:</b> em-dashes (0/1,441) · questions · 2+ commas · "(2026)" parens · "You Forgot/Need to See" suffixes<br>
       <b>Year:</b> only in "of 2026 So Far" freshness suffixes on roundups
     </div>
@@ -81,50 +81,40 @@
 
 <script>
 // ── Ported from discover-analyzer src/classifier.js + src/cli.js (keep in sync) ──
-const FW_VERTICALS = [
-  ['marvel', ['marvel','mcu','avengers','spider-man','spiderman','x-men','deadpool','wolverine','thor ','loki','fantastic four','venom','daredevil','thunderbolts','doctor doom']],
-  ['dc', [' dc ','dcu','batman','superman','joker','wonder woman','aquaman','james gunn','the flash','suicide squad','peacemaker','supergirl']],
-  ['anime', ['anime','manga','one piece','naruto','dragon ball','jujutsu kaisen','demon slayer','attack on titan','my hero academia','mha','hunter x hunter','studio ghibli','chainsaw man','bleach','solo leveling','one punch man','boruto','black clover','fire force','crunchyroll','shonen','gundam','evangelion']],
-  ['star-wars', ['star wars','mandalorian','jedi','skywalker','ahsoka','grogu','darth']],
-  ['gaming', ['playstation','ps5','xbox','nintendo','video game','gta ','elden ring','call of duty','fortnite','zelda','pokemon','steam ','gamer','esports','twitch']],
-  ['horror', ['horror','stephen king','slasher','a24','blumhouse','conjuring','scream ']],
-  ['tv', ['netflix','hbo','disney+','disney plus','prime video','hulu','apple tv','season ','episode','series finale','showrunner','renewed','spinoff','spin-off','stranger things','game of thrones','house of the dragon','the boys','squid game','reacher','yellowstone','lioness','landman','taylor sheridan','silo','severance','the walking dead','ted lasso','rick and morty']],
-  ['movies', ['box office','trailer','movie','film ','director','sequel','oscar','cinema','blockbuster','imax']],
-  ['wwe', ['wwe','wrestlemania','aew','wrestler','john cena','roman reigns']],
-  ['celebrity', ['celebrity','actor','actress','singer','rapper','taylor swift','kardashian','red carpet','dating','divorce','net worth']],
+const FW_VERTICALS = [ // mirrors src/classifier.js FW_VERTICALS (synced 11 Dec 2026); regenerate, do not hand-edit
+  ['marvel',['marvel','mcu','avengers','spider-man','spiderman','x-men','deadpool','wolverine','thor ','loki','fantastic four','venom','daredevil','thunderbolts','doctor doom']],
+  ['dc',[' dc ','dcu','batman','superman','joker','wonder woman','aquaman','james gunn','the flash','suicide squad','peacemaker','supergirl']],
+  ['anime',['anime','manga','one piece','naruto','dragon ball','jujutsu kaisen','demon slayer','attack on titan','my hero academia','mha','hunter x hunter','studio ghibli','chainsaw man','bleach','solo leveling','one punch man','boruto','black clover','fire force','crunchyroll','shonen','gundam','evangelion','apothecary diaries','makoto shinkai','frieren','dandadan','kagurabachi','sakamoto days','kaiju no','spy x family','haikyuu','blue lock','tokyo ghoul','mushoku tensei','re:zero','vinland saga','dr. stone','toriyama','kishimoto','togashi','isekai']],
+  ['star-wars',['star wars','mandalorian','jedi','skywalker','ahsoka','grogu','darth']],
+  ['gaming',['playstation','ps5','xbox','nintendo','video game','gta ','elden ring','call of duty','fortnite','zelda','pokemon','steam ','gamer','esports','twitch','god of war','final fantasy','ghost of yotei','ghost of y014dtei','ghost of tsushima','dawnwalker','helldivers','baldur','cyberpunk 2077','witcher','assassin','dark souls','soulslike','marvel rivals','mortal shell','onimusha','crimson desert','wolverine game','insomniac','capcom','square enix','fromsoft','ubisoft','game pass','ps plus','roblox','minecraft','overwatch','valorant','apex legends','monster hunter','street fighter','tekken','resident evil','silent hill','metal gear','kingdom hearts','persona ','nioh','starfield','fallout','skyrim','diablo','warcraft','destiny 2','genshin','honkai','wardogs','zero company']],
+  ['horror',['horror','stephen king','slasher','a24','blumhouse','conjuring','scream ']],
+  ['tv',['netflix','hbo','disney+','disney plus','prime video','hulu','apple tv','season ','episode','series finale','showrunner','renewed','spinoff','spin-off','stranger things','game of thrones','house of the dragon','the boys','squid game','reacher','yellowstone','lioness','landman','taylor sheridan','silo','severance','the walking dead','ted lasso','rick and morty']],
+  ['movies',['box office','trailer','movie','film ','director','sequel','oscar','cinema','blockbuster','imax','a-lister']],
+  ['wwe',['wwe','wrestlemania','aew','wrestler','john cena','roman reigns']],
+  ['celebrity',['celebrity','actor','actress','singer','rapper','taylor swift','kardashian','red carpet','dating','divorce','net worth']],
 ];
 function detectVertical(t){ const l=' '+(t||'').toLowerCase()+' '; for(const [v,keys] of FW_VERTICALS) if(keys.some(k=>l.includes(k))) return v; return null; }
 
 function microScore(headline){
+  // re-weighted 11 Dec 2026 on FW's own Discover cards; mirrors src/cli.js microScore, keep both in step
   const t=headline.trim(); const hits=[]; let pts=0;
   const add=(p,why)=>{pts+=p;hits.push((p>0?'+':'')+p+' '+why)};
   const words=t.split(/\s+/).filter(w=>/[a-z0-9]/i.test(w));
   const lead=t.match(/^(?:The\s+)?(\d{1,3})\b/i); const leadN=lead?+lead[1]:null;
   const isYear=n=>n>=1950&&n<=2039;
   const leadTime=/^\d+\s+(years?|months?|days?|hours?|minutes?|decades?)\b/i.test(t);
-  if(leadN!=null&&!isYear(leadN)&&!leadTime){
-    if([10,5,8,7,6].includes(leadN)) add(3,'leading count '+leadN+' — 70% of competitor listicles use 10/5/8/7/6');
-    else if(leadN>15) add(-3,'count '+leadN+' — competitors hard-cap at 15');
-    add(2,'digit-first opener — 21% of competitor titles vs 6%');
-  }
-  if(/\d/.test(t)) add(1,'carries a digit — 56% of competitor titles do vs 35%');
+  if(leadN!=null&&!isYear(leadN)&&!leadTime&&leadN>15) add(-3,'count '+leadN+' — competitors hard-cap at 15');
   if(/\(\s*(19|20)\d\d\s*\)/.test(t)) add(-2,'parenthetical year — 0 competitor occurrences');
-  if(/\b\d+\s+years?\s+(later|ago|after)\b/i.test(t)) add(2,'"X Years Later/After" time anchor — Era-2: 6.1%→8.4%');
-  if(/,\s*ranked\b/i.test(t)) add(2,'", Ranked" suffix — 5x competitor signature');
-  if(/\b(every|all\s+\d{1,2})\s+[^,]{3,60},\s*ranked\b/i.test(t)) add(3,'S28 exhaustive-scope anchor ("Every X"/"All N X", Ranked) - counts like a leading number; 4 FW pages took 500-5.5K clicks (Oct 11-17)');
-  if(/\bof all time\b/i.test(t)) add(1,'"of All Time" — 3x over-indexed');
+  if(/\b\d+\s+years?\s+(later|ago|after)\b/i.test(t)) add(2,'"X Years Later/After" time anchor — the group A hook');
+  if(/\bof all time\b/i.test(t)) add(1,'"of All Time" — 6 FW cards in 27 (Nov-Dec), small sample');
   if(/\b(you forgot|you (probably )?missed|you need to (see|watch)|right now|ever made|in history)\b/i.test(t)) add(-3,'second-person guilt suffix — dead in competitor titles');
-  if(words.length>=10&&words.length<=14) add(2,words.length+' words — inside the 10-14 band');
-  else if(words.length<=7||words.length>=18) add(-2,words.length+' words — competitors halve both tails');
   if(t.length>110) add(-3,t.length+' chars — ~4x rarer past 110');
-  else if(t.length>100) add(-2,t.length+' chars — past the ~100 ceiling');
-  else if(t.length>=60&&t.length<=90) add(1,t.length+' chars — in the 60-90 target');
-  if(/\bofficially\b/i.test(t)) add(3,'"Officially" — the 31x competitor word');
-  const lastThird=words.slice(Math.floor(words.length*2/3)).join(' ');
-  if(/\b(confirms|reveals|teases)\b/i.test(t)||/\b(confirmed|revealed)\b/i.test(lastThird)) add(2,'confirms/reveals/teases — 3-5x competitor verb');
+  else if(t.length>90) add(-2,t.length+' chars — past 90: 4 FW cards in 116 pieces vs 9.7 expected');
+  else if(t.length>=60) add(1,t.length+' chars — in the 60-90 target');
+  if(/\bofficially\b/i.test(t)) add(3,'"Officially" — FW cards 1.6x inside every group, both halves of Nov-Dec');
   if(/\b(announces|shares)\b/i.test(t)) add(-1,'"announces/shares" — under-indexed; use confirms/reveals');
   if(/\bbreaks silence\b/i.test(t)) add(-1,'"breaks silence" — gossip-coded, no lift');
-  if(/\bfinally\b/i.test(t)) add(1,'"finally" — 4.5x fandom-payoff word');
+  if(/\bfinally\b/i.test(t)) add(1,'"finally" — the group A hook');
   if(/[—–]/.test(t)) add(-3,'em/en dash — 0 of 1,441 competitor titles');
   if(t.includes('?')) add(-2,'question mark — 3.6x rarer in competitor titles');
   if(t.includes('!')) add(-3,'exclamation — 1 of 1,441');
@@ -137,13 +127,11 @@ function microScore(headline){
   if(/^(why|how|what|who|when|where)\b/i.test(t)) add(-2,'wh-word opener — Era-2: collapsed 2.1%→0.2%');
   if(/\b(Netflix|Disney\+|HBO Max|Prime Video|Paramount\+|Apple TV\+?|Hulu|Crunchyroll|Peacock)\b/i.test(t)) add(1,'streaming platform name-drop — Era-2: 13.3%→17.4%');
   if(/^["“]/.test(t)) add(-1,'quote-opener — Era-2: 9→0 post-update');
-  if(detectVertical(words.slice(0,2).join(' '))) add(2,'franchise up front — 2.8x competitor pattern');
-  // S27: senseless-filler — right shape, no meaning? This catches it.
   if(/\b(new|big|major|huge|latest)\s+(update|news|change|era|move)\s*$/i.test(t)) add(-3,'SENSELESS payoff — title ends on "New Update"; say WHAT actually happened');
   if(/\bin\s+20\d\d\s+(new\s+)?(update|news)\b/i.test(t)) add(-3,'SENSELESS "in 20XX update" filler — a year is not a payoff');
   if(/\bjoins\b/i.test(t)&&!/\bjoins\s+\S+.*\b(as|in|on|with|to become|at|for)\b/i.test(t)) add(-2,'vague "Joins" — joins WHERE/AS WHAT? ("...in Fortnite", "...as DLC")');
   if(/\beverything (we know|you need)\b/i.test(t)) add(-2,'"Everything We Know" — guide filler, Search content not Discover');
-  const verdict=pts>=6?'competitor-grade':pts>=1?'neutral':'off-pattern';
+  const verdict=pts>=4?'card-shape':pts>=0?'neutral':'off-pattern';
   return {points:pts,verdict,hits};
 }
 
@@ -178,7 +166,7 @@ function build(){
   if(!s||!d) return;
   const cands=generateTitles(s,d,document.getElementById('mode').value);
   document.getElementById('out').innerHTML=cands.map(c=>
-    `<div class="cand ${c.points>=6?'grade-good':''}" onclick="document.getElementById('scoreIn').value=this.querySelector('.t').textContent;score()">`+
+    `<div class="cand ${c.points>=4?'grade-good':''}" onclick="document.getElementById('scoreIn').value=this.querySelector('.t').textContent;score()">`+
     `<span class="pts">${c.points>=0?'+':''}${c.points}</span><span class="t" style="flex:1">${c.title}</span><span class="vert">${c.vertical}</span></div>`).join('');
   document.getElementById('outNote').style.display='block';
 }
@@ -190,12 +178,17 @@ function score(){
   document.getElementById('scoreOut').innerHTML=
     `<div class="verdict">${r.points>=0?'+':''}${r.points} — <em>${r.verdict.toUpperCase()}</em></div>`+
     `<div class="hits">${r.hits.map(h=>`<div class="hit ${h.startsWith('+')?'plus':''}">${h}</div>`).join('')}</div>`+
-    `<div class="note">≥ +6 competitor-grade · +1 to +5 neutral · ≤ 0 off-pattern</div>`+
+    `<div class="note">≥ +4 card-shape (Officially + 60-90 chars) · 0 to +3 neutral · below 0 off-pattern · a plain list scores 0 by design: the card group beside the score is the real odds</div>`+
     `<div class="note" style="margin-top:8px;border-top:1px solid var(--border);padding-top:8px"><b>SENSE CHECK — the score measures shape only; you measure meaning. 3 questions before publishing:</b><br>
      1. Is the claim SPECIFIC? (what happened, who, where — not "New Update")<br>
      2. Does the article ACTUALLY deliver this claim?<br>
      3. Will a reader know what's inside WITHOUT opening it?<br>
      Any NO = rewrite the title, even if the score is +10.</div>`;
+  // card-odds group from the server: how often FW pieces of this kind became a Discover card (label, never a promise)
+  fetch('/api/score',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({headline:t})})
+    .then(r=>r.json()).then(j=>{ if(j.odds) document.getElementById('scoreOut').insertAdjacentHTML('beforeend',
+      `<div class="verdict" title="${j.odds.as_of}">card group <em>${j.odds.group}</em> · ${j.odds.rate}% of FW ${j.odds.lane} pieces of this kind became a card</div>`); })
+    .catch(()=>{});
 }
 </script>
 </body>

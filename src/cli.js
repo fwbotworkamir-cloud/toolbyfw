@@ -119,10 +119,17 @@ function fwIntelligence(db, days = 30) {
   };
 }
 
-// Micro-rules S1-S24 from the verified 45k-corpus mining run (2026-07-31).
-// Every threshold survived adversarial recomputation; refuted findings
-// (quote marks, negation, REST-side dash stats) are deliberately absent.
-// See reports/FW-MICRO-PLAYBOOK.md for the evidence behind each rule.
+// Micro-rules, re-weighted 11 Dec 2026 against FW's own Discover cards (1,281 pieces,
+// 138 cards, slates 15 Nov to 8 Dec; test by the FW Discover session, recount here).
+// The 2026-07-31 rules were mined from how competitors WRITE; on our own outcomes most
+// carried no lift inside the four card-odds groups, so they are gone: leading count,
+// digit-first, carries-a-digit, ", Ranked", S28, confirms/reveals, 10-14 words,
+// franchise-up-front (that one leaned negative, odds 0.68). Kept: everything with lift
+// (Officially odds 1.62 in both halves; 60-90 chars; "of All Time" 6 of 27) and the
+// negative guards, which fire too rarely on our pieces to test either way.
+// Rank power on cards: old 0.554, this 0.632 (first half 0.593, second 0.670).
+// ponytail: list shape now scores ~1; that is the finding (lists 8.2% cards vs 11.4%),
+// not a gate. The card-odds group beside the score carries the real signal (0.754).
 function microScore(headline, classifier) {
   const t = headline.trim();
   const hits = [];
@@ -135,50 +142,35 @@ function microScore(headline, classifier) {
   const isYear = n => n >= 1950 && n <= 2039;
   const leadTimeUnit = /^\d+\s+(years?|months?|days?|hours?|minutes?|decades?)\b/i.test(t);
 
-  // Numbers (S1, S2, S18, S21, S22, S23)
-  if (leadN != null && !isYear(leadN) && !leadTimeUnit) {
-    if ([10, 5, 8, 7, 6].includes(leadN)) add(3, `leading count ${leadN} — 70% of competitor listicles use 10/5/8/7/6`);
-    else if (leadN > 15) add(-3, `count ${leadN} — competitors hard-cap at 15 (1.3% exceed)`);
-    add(2, 'digit-first opener — 21% of competitor titles vs 6% elsewhere');
-  }
-  if (/\d/.test(t)) add(1, 'carries a digit — 56% of competitor titles do vs 35%');
+  // Numbers: only the cap survives; counts and digits carried no lift on FW cards
+  if (leadN != null && !isYear(leadN) && !leadTimeUnit && leadN > 15) add(-3, `count ${leadN} — competitors hard-cap at 15 (1.3% exceed)`);
   if (/\(\s*(19|20)\d\d\s*\)/.test(t)) add(-2, 'parenthetical year — 0 competitor occurrences (year belongs in "of 2026 So Far" suffixes)');
-  if (/\b\d+\s+years?\s+(later|ago|after)\b/i.test(t)) add(2, '"X Years Later/After" time anchor — Era-2: rose 6.1%→8.4% post spam-update');
+  if (/\b\d+\s+years?\s+(later|ago|after)\b/i.test(t)) add(2, '"X Years Later/After" time anchor — the group A hook');
 
-  // Suffixes (S3, S4, S5)
-  if (/,\s*ranked\b/i.test(t)) add(2, '", Ranked" suffix — 5x competitor signature');
-  // S28 (2026-10-19): "Every X, Ranked" / "All N X, Ranked" = exhaustive-scope listicle. Same job as a leading
-  // count, but no digit-first bonus reached it, so these scored 0-1 while earning 5.5K/5.1K/635/518 clicks (FW GSC Oct 11-17).
-  if (/\b(every|all\s+\d{1,2})\s+[^,]{3,60},\s*ranked\b/i.test(t))
-    add(3, 'S28 exhaustive-scope anchor ("Every X"/"All N X", Ranked) - counts like a leading number; 4 FW pages 500-5.5K clicks (Oct 11-17)');
-  if (/\bof all time\b/i.test(t)) add(1, '"of All Time" — 3x over-indexed');
+  // Suffixes
+  if (/\bof all time\b/i.test(t)) add(1, '"of All Time" — 6 FW cards in 27 (Nov-Dec), small sample');
   if (/\b(you forgot|you (probably )?missed|you need to (see|watch)|right now|ever made|in history)\b/i.test(t))
     add(-3, 'second-person guilt suffix — dead in competitor titles (0-1 of 318 listicles)');
 
-  // Length (S6, S7)
-  if (words.length >= 10 && words.length <= 14) add(2, `${words.length} words — inside the 10-14 band (58% of competitor titles)`);
-  else if (words.length <= 7 || words.length >= 18) add(-2, `${words.length} words — competitors halve both tails`);
+  // Length: word-count rules carried no lift on FW cards; the 90-char cap does
   if (t.length > 110) add(-3, `${t.length} chars — ~4x rarer past 110`);
-  else if (t.length > 100) add(-2, `${t.length} chars — past the ~100 ceiling`);
-  else if (t.length >= 60 && t.length <= 90) add(1, `${t.length} chars — in the 60-90 target`);
+  else if (t.length > 90) add(-2, `${t.length} chars — past 90: 4 FW cards in 116 pieces vs 9.7 expected`);
+  else if (t.length >= 60) add(1, `${t.length} chars — in the 60-90 target`);
 
-  // Verbs & power words (S8-S11, S24)
-  if (/\bofficially\b/i.test(t)) add(3, '"Officially" — the 31x competitor word (1 in 3 Collider titles)');
-  const lastThird = words.slice(Math.floor(words.length * 2 / 3)).join(' ');
-  if (/\b(confirms|reveals|teases)\b/i.test(t) || /\b(confirmed|revealed)\b/i.test(lastThird))
-    add(2, 'confirms/reveals/teases — 3-5x competitor verb (payoff participles end-load)');
+  // Verbs & power words: Officially is the one word that lifts cards inside every group
+  if (/\bofficially\b/i.test(t)) add(3, '"Officially" — FW cards 1.6x inside every group, both halves of Nov-Dec');
   if (/\b(announces|shares)\b/i.test(t)) add(-1, '"announces/shares" — under-indexed; competitors write confirms/reveals');
   if (/\bbreaks silence\b/i.test(t)) add(-1, '"breaks silence" — gossip-coded, no competitor lift');
-  if (/\bfinally\b/i.test(t)) add(1, '"finally" — 4.5x fandom-payoff word');
+  if (/\bfinally\b/i.test(t)) add(1, '"finally" — the group A hook');
 
-  // Punctuation (S12-S15)
+  // Punctuation
   if (/[—–]/.test(t)) add(-3, 'em/en dash — 0 of 1,441 competitor titles use one');
   if (t.includes('?')) add(-2, 'question mark — 3.6x rarer in competitor titles (1.5%)');
   if (t.includes('!')) add(-3, 'exclamation — 1 of 1,441');
   if ((t.match(/,/g) || []).length >= 2) add(-2, '2+ commas — 3x rarer; one comma + conjunction max');
   else if (/,\s*but\b/i.test(t)) add(2, '", But" reversal — ~3x competitor pattern');
 
-  // Colon shape (S16, S17)
+  // Colon shape
   const ci = t.indexOf(':');
   if (ci > 0) {
     const pre = t.slice(0, ci);
@@ -188,19 +180,15 @@ function microScore(headline, classifier) {
       add(-2, 'label-fronted colon (Review:/Video:) — wire-service style, not competitor style');
   }
 
-  // Openers (S19, S20)
+  // Openers (franchise-up-front removed: 51 FW cards against 60.9 expected)
   if (/^(why|how|what|who|when|where)\b/i.test(t)) add(-2, 'wh-word opener — Era-2: collapsed 2.1%→0.2% post spam-update (p<0.001)');
-  if (classifier.detectVertical(words.slice(0, 2).join(' '))) add(2, 'franchise up front — 2.8x competitor pattern');
 
-  // Era-2 additions (S25, S26 — mined 2026-08-24 post spam-update, adversarially verified)
+  // Era-2 additions
   if (/\b(Netflix|Disney\+|HBO Max|Prime Video|Paramount\+|Apple TV\+?|Hulu|Crunchyroll|Peacock)\b/i.test(t))
     add(1, 'streaming platform name-drop — Era-2: 13.3%→17.4% (Netflix 5.3%→8.2%)');
-  // quote-FIRST only — Era-1 standing rule: never score mid-title quotes from this corpus (scraper artifacts)
   if (/^["“]/.test(t)) add(-1, 'quote-opener — Era-2: quote-first titles 9→0 post-update');
 
   // S27: senseless-filler detector (added 2026-09-11, Amir: "format sahe but senseless").
-  // Regex can't judge meaning, but it CAN catch the mad-lib tells — vague payoffs
-  // that name no concrete thing. Winners' payoffs are specific nouns, not "update".
   if (/\b(new|big|major|huge|latest)\s+(update|news|change|era|move)\s*$/i.test(t))
     add(-3, 'SENSELESS payoff — title ends on a vague filler ("New Update"); say WHAT actually happened');
   if (/\bin\s+20\d\d\s+(new\s+)?(update|news)\b/i.test(t))
@@ -210,7 +198,9 @@ function microScore(headline, classifier) {
   if (/\beverything (we know|you need)\b/i.test(t))
     add(-2, '"Everything We Know" — guide filler, Search content not Discover');
 
-  const verdict = pts >= 6 ? 'competitor-grade' : pts >= 1 ? 'neutral' : 'off-pattern';
+  // Bar at 4 = Officially plus the right length: FW card rate 15.7% above vs 9.0% below
+  // on the first half, 15.6% vs 5.6% on the second. Past the bar more points did not help.
+  const verdict = pts >= 4 ? 'card-shape' : pts >= 0 ? 'neutral' : 'off-pattern'; // 0 = no signal either way (a plain list), not a fault
   return { points: pts, verdict, hits };
 }
 
@@ -280,7 +270,7 @@ async function cmdTitle(args) {
   const results = generateTitles(subject, detail, mode, { but });
   console.log(chalk.bold.magenta(`\n  TITLE BUILDER — ${mode} · vertical: ${results[0]?.vertical}\n`));
   for (const r of results) {
-    const col = r.verdict === 'competitor-grade' ? chalk.green : r.verdict === 'neutral' ? chalk.yellow : chalk.red;
+    const col = r.verdict === 'card-shape' ? chalk.green : r.verdict === 'neutral' ? chalk.yellow : chalk.red;
     console.log(`  ${col.bold(`[${r.points >= 0 ? '+' : ''}${r.points}]`)} ${r.title}`);
   }
   console.log(chalk.gray('\n  Verify the claim is actually official before using a Confirms/Reveals title.\n'));
@@ -733,7 +723,7 @@ async function selfAudit() {
       const m = microScore(it.title, classifier);
       fs.appendFileSync(outFile, JSON.stringify({ ts: new Date().toISOString(), title: it.title, link, points: m.points, verdict: m.verdict }) + '\n');
       added++;
-      if (m.points <= 0) {
+      if (m.points < 0) {
         flagged++;
         console.log(chalk.red(`  [self-audit] OFF-PATTERN (${m.points}): ${it.title}`));
       }
@@ -881,7 +871,7 @@ async function cmdScore(headline) {
   const micro = microScore(headline, classifier);
   console.log(`\n  ${chalk.bold(r.title)}`);
   console.log(`  Grade: ${chalk.bold(r.grade)} (${r.score}/100) · ${r.classified.format} · vertical: ${chalk.magenta(fw.vertical)} · ${r.classified.title_word_count} words / ${r.classified.title_char_count} chars`);
-  const mColor = micro.verdict === 'competitor-grade' ? chalk.green : micro.verdict === 'neutral' ? chalk.yellow : chalk.red;
+  const mColor = micro.verdict === 'card-shape' ? chalk.green : micro.verdict === 'neutral' ? chalk.yellow : chalk.red;
   console.log(`  FW micro-score: ${mColor.bold((micro.points >= 0 ? '+' : '') + micro.points + ' — ' + micro.verdict.toUpperCase())}`);
   for (const h of micro.hits) console.log((h.startsWith('+') ? chalk.green : chalk.red)(`    ${h}`));
   for (const n of fw.notes) console.log(chalk.magenta(`  ★ ${n}`));
@@ -1100,8 +1090,10 @@ async function cmdDashboard() {
     const micro = microScore(h, classifier);
     result.classified.format += ` · ${fw.vertical}`;         // surfaces in existing UI meta line
     result.micro = micro;
+    result.odds = cardGroup(h, classifier.detectVertical(h)); // card-odds group: the number that actually ranks cards (0.75 vs the score's 0.63)
     // ride the existing UI lists: positive micro hits as boosts, negatives as tips
     result.boosts.unshift(`FW micro-score ${micro.points >= 0 ? '+' : ''}${micro.points} — ${micro.verdict}`);
+    if (result.odds) result.boosts.unshift(`Card group ${result.odds.group} · ${result.odds.rate}% of FW ${result.odds.lane} pieces of this kind became a Discover card (label, not a promise)`);
     result.boosts.push(...micro.hits.filter(x => x.startsWith('+')));
     result.tips.push(...micro.hits.filter(x => x.startsWith('-')), ...fw.notes);
     res.json(result);
